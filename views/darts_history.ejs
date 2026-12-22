@@ -1,0 +1,5 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>試合履歴</title><link rel="stylesheet" href="/public/practice.css"></head>
+<body><main><nav><a href="/darts">ダーツ練習記録</a></nav><h1>試合履歴（<%= history.length %>/50）</h1>
+<% if (!history.length) { %><p>保存された試合はありません。</p><% } else { %><div class="table-wrap"><table><thead><tr><th>日時</th><th>ゲーム</th><th>プレイヤー・スコア</th><th>操作</th></tr></thead><tbody>
+<% for (const match of history) { %><tr><td><%= new Date(match.date).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}) %></td><td><a href="/darts/<%= match.id %>"><%= match.settings.game %></a></td><td><%= match.result.players.map(p=>p.name+' '+p.score).join(' / ') %></td><td><form method="post" action="/darts/delete/<%= match.id %>" onsubmit="return confirm('この履歴を削除しますか？')"><input type="submit" value="削除"></form></td></tr><% } %></tbody></table></div><% } %>
+</main></body></html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ダーツ練習記録</title><link rel="stylesheet" href="/public/practice.css"></head>
+<body><main>
+<nav><a href="/public/index.html">トップ</a><a href="/darts/history">試合履歴（<%= count %>/50）</a></nav>
+<h1>ダーツ練習記録</h1>
+<% if (active) { %>
+<section><p>未保存の試合：<%= active.settings.game %></p><a href="/darts/play">試合に戻る</a>
+<form class="inline" method="post" action="/darts/discard" onsubmit="return confirm('現在の試合を破棄しますか？')"><input type="submit" value="破棄"></form></section>
+<% } %>
+<form action="/darts/create" method="get">
+<fieldset><legend>ゲーム選択</legend>
+<% for (const [title, list] of [['01', games.slice(0, 6)], ['CRICKET', games.slice(6, 8)], ['練習', games.slice(8)]]) { %>
+<h2><%= title %></h2>
+<% for (const game of list) { %><label><input type="radio" name="game" value="<%= game %>" required> <%= game %></label><% } %>
+<% } %>
+</fieldset><input type="submit" value="プレイヤー・ルール設定へ">
+</form></main></body></html>

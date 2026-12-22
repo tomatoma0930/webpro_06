@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= data.id ? '訪問記録の編集' : '訪問記録の追加' %></title>
+</head>
+<body>
+  <h1><%= data.id ? '訪問記録の編集' : '訪問記録の追加' %></h1>
+  <% if (message) { %><p><%= message %></p><% } %>
+  <form method="post" action="<%= data.id ? '/ramen/update/' + data.id : '/ramen' %>">
+    <p><label>店名 <input type="text" name="name" value="<%= data.name || '' %>" required></label></p>
+    <p><label>メニュー <input type="text" name="menu" value="<%= data.menu || '' %>" required></label></p>
+    <p><label>評価
+      <select name="rating" required>
+        <option value="">選択してください</option>
+        <% for (let i = 1; i <= 5; i++) { %>
+          <option value="<%= i %>" <%= data.rating === i ? 'selected' : '' %>><%= '★'.repeat(i) + '☆'.repeat(5-i) %></option>
+        <% } %>
+      </select>
+    </label></p>
+    <p><label>コメント（任意）<br><textarea name="comment" rows="4" cols="30"><%= data.comment || '' %></textarea></label></p>
+    <input type="submit" value="<%= data.id ? '更新' : '登録' %>">
+  </form>
+  <p><a href="/ramen">一覧へ戻る</a></p>
+</body>
+</html>

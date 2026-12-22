@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><%= saved ? '試合履歴詳細' : '投球記録' %></title><link rel="stylesheet" href="/public/practice.css"></head>
+<body><main><nav><a href="/darts">ゲーム選択</a><a href="/darts/history">試合履歴</a></nav>
+<h1><%= match.settings.game %> — <%= saved ? '試合履歴詳細' : state.finished ? '試合結果' : '投球記録' %></h1>
+<p><%= new Date(match.date).toLocaleString('ja-JP', {timeZone:'Asia/Tokyo'}) %> ／ <%= match.settings.names.length %>人 ／ <%= match.settings.rounds %>ラウンド
+<% if (rules.is01(match.settings.game)) { %> ／ <%= match.settings.inRule %> IN ／ <%= match.settings.outRule %> OUT ／ <%= match.settings.bull %> BULL<% } %></p>
+<section><h2><%= state.finished ? '最終スコア' : '現在の得点' %></h2>
+<div class="table-wrap"><table><thead><tr><th>プレイヤー</th><th>得点<%= rules.is01(match.settings.game) ? '（残り）' : '' %></th>
+<% if (rules.isCricket(match.settings.game)) { for (const target of rules.targets) { %><th><%= target %></th><% }} %>
+<% if (state.finished) { %><th>順位</th><% } %></tr></thead><tbody>
+<% state.players.forEach((player,index) => { %><tr class="<%= !state.finished && state.current === index ? 'current' : '' %>"><td><%= player.name %><%= !state.finished && state.current === index ? '（投球中）' : '' %></td><td class="score"><%= player.score %></td>
+<% if (rules.isCricket(match.settings.game)) { for (const target of rules.targets) { %><td><%= player.marks[target] %>/3<%= player.marks[target] === 3 ? ' ✓' : '' %></td><% }} %>
+<% if (state.finished) { %><td><%= player.rank %>位</td><% } %></tr><% }) %></tbody></table></div></section>
+<% if (!saved && !state.finished) { %>
+<section><h2>ラウンド <%= state.round %> ／ <%= state.players[state.current].name %> ／ <%= state.dart + 1 %>投目</h2>
+<% const target = rules.targetFor(match.settings,state.round); if (target !== 'ALL') { %><p>対象：<strong><%= target === 'CRICKET' ? '15〜20・BULL' : target %></strong></p><% } %>
+<form method="post" action="/darts/throw"><input type="hidden" name="version" value="<%= match.events.length %>">
+<% for (const [type,title] of [['S','シングル'],['D','ダブル'],['T','トリプル']]) { %><h3><%= title %></h3><div class="hit-row"><% for(let i=1;i<=20;i++) { %><input type="submit" name="hit" value="<%= type+i %>"><% } %></div><% } %>
+<div class="bull-row"><input type="submit" name="hit" value="S-BULL"><input type="submit" name="hit" value="D-BULL"><input type="submit" name="hit" value="MISS"></div></form></section>
+<% } %>
+<% if (!saved && match.events.length) { %>
+<section><h2>投球記録の訂正</h2>
+<form method="post" action="/darts/correct"><input type="hidden" name="version" value="<%= match.events.length %>">
+<label>訂正する投球 <select name="index"><% match.events.forEach((event,index) => { %><option value="<%= index %>" <%= index===match.events.length-1 ? 'selected' : '' %>><%= event.round %>R <%= match.settings.names[event.player] %> <%= event.dart+1 %>投目：<%= event.hit %></option><% }) %></select></label>
+<label>訂正後 <select name="hit"><% for (const hit of hits) { %><option><%= hit %></option><% } %></select></label><input type="submit" value="訂正する"></form>
+<form method="post" action="/darts/undo"><input type="hidden" name="version" value="<%= match.events.length %>"><input type="submit" value="最後の1投を取り消す"></form>
+</section><% } %>
+<% for (const player of state.players) { %>
+<section><h2><%= player.name %> の記録用紙</h2><div class="table-wrap"><table>
+<thead><tr><th>ラウンド</th><th>1投目</th><th>2投目</th><th>3投目</th><th>合計</th><th><%= rules.is01(match.settings.game) ? '残り' : '累計' %></th></tr></thead><tbody>
+<% for (let i=0;i<match.settings.rounds;i++) { const turn=player.turns[i]; %>
+<tr><td><%= i+1 %></td><% for(let j=0;j<3;j++) { %><td><%= turn?.hits[j]?.hit || '' %></td><% } %><td><%= turn ? turn.bust ? 'BUST（0）' : turn.total : '' %></td><td><%= turn ? turn.cumulative : '' %></td></tr>
+<% } %></tbody></table></div>
+<% if (state.finished) { const s=player.stats; const pct=n=>s.throws ? (n*100/s.throws).toFixed(1)+'%' : '0.0%'; %>
+<h3>成績</h3><div class="table-wrap"><table><tbody>
+<tr><th>投球数</th><td><%= s.throws %></td><th>最高ラウンド得点</th><td><%= s.highest %></td></tr>
+<% if (rules.isCricket(match.settings.game)) { %><tr><th>MPR</th><td colspan="3"><%= s.mpr.toFixed(2) %></td></tr><% } else { %><tr><th>PPD</th><td><%= s.ppd.toFixed(2) %></td><th>PPR</th><td><%= s.ppr.toFixed(2) %></td></tr><% } %>
+<tr><th>BULL命中</th><td><%= s.singleBull+s.doubleBull %>（<%= pct(s.singleBull+s.doubleBull) %>）</td><th>S-BULL / D-BULL</th><td><%= s.singleBull %> / <%= s.doubleBull %></td></tr>
+<tr><th>ダブル命中</th><td><%= s.doubles %>（<%= pct(s.doubles) %>）</td><th>トリプル命中</th><td><%= s.triples %>（<%= pct(s.triples) %>）</td></tr></tbody></table></div>
+<h3>ナンバー別命中回数</h3><div class="table-wrap"><table><thead><tr><% for(let n=1;n<=20;n++) { %><th><%= n %></th><% } %></tr></thead><tbody><tr><% for(let n=1;n<=20;n++) { %><td><%= s.numbers[n] %></td><% } %></tr></tbody></table></div>
+<h3>アワード</h3><div class="table-wrap"><table><tbody><% for (const [name,count] of Object.entries(s.awards)) { if (name === 'WHITE HORSE' && !rules.isCricket(match.settings.game)) continue; if (rules.isCricket(match.settings.game) && ['LOW TON','HIGH TON'].includes(name)) continue; %><tr><th><%= name %></th><td><%= count %>回</td></tr><% } %></tbody></table></div>
+<% } %></section><% } %>
+<% if (state.finished) { %><section><h2>練習メモ</h2><form method="post" action="<%= saved ? '/darts/update/'+match.id : '/darts/save' %>"><textarea name="note" rows="3"><%= match.note || '' %></textarea><input type="submit" value="<%= saved ? 'メモを更新' : '試合を保存' %>"></form>
+<% if (saved) { %><form method="post" action="/darts/delete/<%= match.id %>" onsubmit="return confirm('この履歴を削除しますか？')"><input type="submit" value="履歴を削除"></form><% } %></section><% } %>
+</main></body></html>

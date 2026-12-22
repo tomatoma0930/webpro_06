@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ゲーム設定</title><link rel="stylesheet" href="/public/practice.css"></head>
+<body><main><nav><a href="/darts">ゲーム選択に戻る</a></nav>
+<h1><%= game %> の設定</h1>
+<form method="post" action="/darts/start">
+<input type="hidden" name="game" value="<%= game %>">
+<fieldset><legend>プレイヤー</legend>
+<label>人数 <select name="count" required><% for (let i = game === 'CUT THROAT' ? 2 : 1; i <= 4; i++) { %><option value="<%= i %>"><%= i %>人</option><% } %></select></label>
+<div class="form-grid"><% for (let i = 0; i < 4; i++) { %><label>Player <%= i+1 %><input name="name<%= i %>" maxlength="60" placeholder="Player <%= i+1 %>"></label><% } %></div>
+<p class="muted">選択した人数分を使用します。空欄はPlayer番号になります。</p>
+</fieldset>
+<fieldset><legend>ルール</legend>
+<% if (zero) { %>
+<div class="form-grid"><label>IN条件<select name="inRule"><% for (const rule of ['OPEN','DOUBLE','MASTER']) { %><option value="<%= rule %>"><%= rule %> IN</option><% } %></select></label>
+<label>OUT条件<select name="outRule"><% for (const rule of ['OPEN','DOUBLE','MASTER']) { %><option value="<%= rule %>"><%= rule %> OUT</option><% } %></select></label>
+<label>BULL設定<select name="bull"><option value="FAT">FAT BULL</option><option value="SEPARATE">SEPARATE BULL</option></select></label>
+<label>ラウンド上限<input type="number" name="rounds" value="<%= rounds %>" min="1" max="100" required></label></div>
+<% } else if (custom) { %>
+<label>1人あたりの投数<input type="number" name="throws" value="24" min="1" max="300" required></label>
+<% if (game === 'ナンバー練習') { %><label>対象ナンバー<select name="number"><% for (let i=20;i>=1;i--) { %><option value="<%= i %>"><%= i %></option><% } %></select></label><% } %>
+<% } else { %><p><%= rounds %>ラウンド</p><% } %>
+</fieldset><input type="submit" value="ゲーム開始">
+</form></main></body></html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>削除確認</title>
+</head>
+<body>
+  <h1>削除確認</h1>
+  <p><%= data.name %>（<%= data.menu %>）の訪問記録を削除しますか？</p>
+  <form action="/ramen/delete/<%= data.id %>" method="post">
+    <input type="submit" value="削除する">
+  </form>
+  <p><a href="/ramen/<%= data.id %>">キャンセル</a></p>
+  <p><a href="/ramen">一覧へ戻る</a></p>
+</body>
+</html>

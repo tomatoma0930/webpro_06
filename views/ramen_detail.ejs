@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>訪問記録の詳細</title>
+  <link rel="stylesheet" href="/public/practice.css">
+</head>
+<body>
+  <h1>訪問記録の詳細</h1>
+  <table>
+    <tr><th>店名</th><td><%= data.name %></td></tr>
+    <tr><th>メニュー</th><td><%= data.menu %></td></tr>
+    <tr><th>評価</th><td><%= '★'.repeat(data.rating) + '☆'.repeat(5-data.rating) %></td></tr>
+    <tr><th>コメント</th><td><%= data.comment %></td></tr>
+  </table>
+  <form action="/ramen/edit/<%= data.id %>" method="get"><p><input type="submit" value="編集"></p></form>
+  <form action="/ramen/delete/<%= data.id %>" method="get"><p><input type="submit" value="削除"></p></form>
+  <p><a href="/ramen">一覧へ戻る</a></p>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ラーメン屋訪問記録</title>
+  <link rel="stylesheet" href="/public/practice.css">
+</head>
+<body>
+  <h1>ラーメン屋訪問記録</h1>
+  <p><a href="/public/index.html">トップへ戻る</a></p>
+  <form action="/ramen" method="get">
+    <p><label>店名・メニュー <input type="text" name="search" value="<%= search %>"></label></p>
+    <p><label>評価
+      <select name="rating">
+        <option value="">すべて</option>
+        <% for (let i = 5; i >= 1; i--) { %>
+          <option value="<%= i %>" <%= rating === String(i) ? 'selected' : '' %>><%= '★'.repeat(i) + '☆'.repeat(5-i) %></option>
+        <% } %>
+      </select>
+    </label></p>
+    <p><label>並べ替え
+      <select name="sort">
+        <option value="">登録順</option>
+        <option value="high" <%= sort === 'high' ? 'selected' : '' %>>評価の高い順</option>
+        <option value="low" <%= sort === 'low' ? 'selected' : '' %>>評価の低い順</option>
+      </select>
+    </label></p>
+    <input type="submit" value="検索">
+    <a href="/ramen">条件を解除</a>
+  </form>
+  <p><a href="/ramen/create">訪問記録を追加</a></p>
+  <p><%= data.length %>件</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>店名</th><th>メニュー</th><th>評価</th></tr></thead>
+      <tbody>
+        <% for (const row of data) { %>
+          <tr>
+            <td><a href="/ramen/<%= row.id %>"><%= row.name %></a></td>
+            <td><%= row.menu %></td>
+            <td><%= '★'.repeat(row.rating) + '☆'.repeat(5-row.rating) %></td>
+          </tr>
+        <% } %>
+        <% if (!data.length) { %><tr><td colspan="3">該当する訪問記録がありません。</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

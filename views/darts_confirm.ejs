@@ -1,0 +1,3 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>投球訂正の確認</title><link rel="stylesheet" href="/public/practice.css"></head>
+<body><main><h1>投球訂正の確認</h1><p>訂正によりBUSTや終了・交代のタイミングが変わり、以降の<%= removed %>投を再入力する必要があります。</p>
+<form method="post" action="/darts/correct"><input type="hidden" name="index" value="<%= index %>"><input type="hidden" name="hit" value="<%= hit %>"><input type="hidden" name="version" value="<%= version %>"><input type="hidden" name="confirm" value="yes"><input type="submit" value="訂正して続ける"> <a href="/darts/play">キャンセル</a></form></main></body></html>
