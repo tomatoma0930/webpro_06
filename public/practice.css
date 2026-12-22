@@ -1,0 +1,42 @@
+nav a {
+  margin-right: 12px;
+}
+
+section, fieldset {
+  margin: 16px 0;
+}
+
+.form-grid label {
+  display: block;
+  margin: 8px 0;
+}
+
+.form-grid input, .form-grid select {
+  margin-left: 8px;
+}
+
+.inline {
+  display: inline;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+th, td {
+  border: 1px solid black;
+  padding: 4px 8px;
+}
+
+textarea {
+  display: block;
+  margin: 8px 0;
+}
+
+.hit-row input, .bull-row input {
+  margin: 2px;
+}
