@@ -6,6 +6,7 @@ const app = express();
 app.set('view engine', 'ejs');
 app.set('views', __dirname + '/views');
 app.use(express.urlencoded({ extended: true }));
+app.use('/api', express.json());
 app.get('/public/keiyo2_add.html', (req, res) => res.redirect('/public/keiyo2_new.html'));
 app.use("/public", express.static(__dirname + "/public"));
 
@@ -36,7 +37,7 @@ app.get("/janken", (req, res) => {
   res.render( 'janken', display );
 });
 
-// 第7回：元の /janken を残して、ラジオボタン版を追加する。
+// ラジオボタン版のじゃんけん。
 app.get('/janken2', (req, res) => {
   const hands = ['グー', 'チョキ', 'パー'];
   const your = req.query.hand;
@@ -64,7 +65,7 @@ app.get('/janken2', (req, res) => {
   res.render('janken2', { your, cpu, judgement, win, total });
 });
 
-// 第8回：授業資料の例。追加したデータはサーバ起動中だけ残る。
+// 駅一覧のデータ。追加したデータはサーバー起動中に保持する。
 const station = [
   { id: 1, code: 'JE01', name: '東京駅' },
   { id: 2, code: 'JE07', name: '舞浜駅' },
@@ -104,7 +105,7 @@ app.get('/keiyo_add', (req, res) => {
   res.render('db2', { data: station });
 });
 
-// 第9回：詳細用の配列。第8回の station とは別に管理する。
+// 詳細用の駅データ。station とは別に管理する。
 const station2 = [
   { id: 1, code: 'JE01', name: '東京駅', change: '総武本線、中央線、ほか', passengers: 403831, distance: 0 },
   { id: 2, code: 'JE02', name: '八丁堀駅', change: '日比谷線', passengers: 31071, distance: 1.2 },
@@ -199,7 +200,7 @@ app.post('/keiyo2/delete/:number', findStation, (req, res) => {
   res.redirect('/keiyo2');
 });
 
-// 第8回の自由課題。第9回の詳細表示にも同じ配列を使う。
+// ポケモン図鑑の一覧・詳細表示用データ。
 const pokemon = [
   { number: 1, name: 'フシギダネ', type: 'くさ・どく', category: 'たねポケモン', height: 0.7, weight: 6.9 },
   { number: 2, name: 'フシギソウ', type: 'くさ・どく', category: 'たねポケモン', height: 1.0, weight: 13.0 },
@@ -220,10 +221,14 @@ app.get('/pokemon/create', (req, res) => {
   res.redirect('/public/pokemon_add.html');
 });
 
+function pokemonByNumber(number) {
+  if (!/^\d+$/.test(number)) return undefined;
+  return pokemon.find(row => row.number === Number(number));
+}
+
 function findPokemon(req, res, next) {
-  const number = Number(req.params.number);
-  const detail = pokemon.find(row => row.number === number);
-  if (!/^\d+$/.test(req.params.number) || !detail) {
+  const detail = pokemonByNumber(req.params.number);
+  if (!detail) {
     return res.status(404).render('input_error', {
       message: '指定されたポケモンは見つかりません。', back: '/pokemon'
     });
@@ -236,28 +241,38 @@ app.get('/pokemon/:number', findPokemon, (req, res) => {
   res.render('pokemon_detail');
 });
 
+function pokemonNumber(value) {
+  return typeof value === 'number' ? value : Number(inputText(value));
+}
+
 function pokemonInput(fields) {
   const name = inputText(fields.name);
   const type = inputText(fields.type);
   const category = inputText(fields.category);
-  const height = Number(inputText(fields.height));
-  const weight = Number(inputText(fields.weight));
+  const height = pokemonNumber(fields.height);
+  const weight = pokemonNumber(fields.weight);
   if (!name || !type || !category || !Number.isFinite(height) || height <= 0 ||
       !Number.isFinite(weight) || weight <= 0) return null;
   return { name, type, category, height, weight };
 }
 
-function addPokemon(res, fields) {
-  const number = Number(inputText(fields.number));
+function newPokemon(fields) {
+  const number = pokemonNumber(fields.number);
   const data = pokemonInput(fields);
   if (!Number.isSafeInteger(number) || number <= 0 || !data ||
-      pokemon.some(row => row.number === number)) {
+      pokemon.some(row => row.number === number)) return null;
+  const record = { number, ...data };
+  pokemon.push(record);
+  return record;
+}
+
+function addPokemon(res, fields) {
+  if (!newPokemon(fields)) {
     return res.status(400).render('input_error', {
       message: '未登録の図鑑番号と、名前・タイプ・分類・正の高さと重さを入力してください。',
       back: '/pokemon/create'
     });
   }
-  pokemon.push({ number, ...data });
   res.redirect('/pokemon');
 }
 
@@ -285,6 +300,150 @@ app.post('/pokemon/delete/:number', findPokemon, (req, res) => {
   pokemon.splice(pokemon.indexOf(res.locals.data), 1);
   res.redirect('/pokemon');
 });
+
+app.get('/api/pokemon', (req, res) => res.send(pokemon));
+
+function findPokemonApi(req, res, next) {
+  const detail = pokemonByNumber(req.params.id);
+  if (!detail) return res.status(404).send({ message: '指定されたポケモンは見つかりません。' });
+  res.locals.data = detail;
+  next();
+}
+
+app.get('/api/pokemon/:id', findPokemonApi, (req, res) => res.send(res.locals.data));
+
+app.post('/api/pokemon', (req, res) => {
+  const record = newPokemon(req.body || {});
+  if (!record) return res.status(400).send({ message: '図鑑番号の重複または入力内容を確認してください。' });
+  res.status(201).send(record);
+});
+
+app.put('/api/pokemon/:id', findPokemonApi, (req, res) => {
+  const detail = res.locals.data;
+  const fields = req.body || {};
+  const data = pokemonInput(fields);
+  if (!data || (fields.number !== undefined && pokemonNumber(fields.number) !== detail.number)) {
+    return res.status(400).send({ message: '入力内容を確認してください。図鑑番号は変更できません。' });
+  }
+  Object.assign(detail, data);
+  res.send(detail);
+});
+
+app.delete('/api/pokemon/:id', findPokemonApi, (req, res) => {
+  pokemon.splice(pokemon.indexOf(res.locals.data), 1);
+  res.status(204).send();
+});
+
+const menu = '<p>'
+  + '<a href="/public/index.html">トップ</a> '
+  + '<a href="/omikuji1">おみくじ1</a> '
+  + '<a href="/omikuji2">おみくじ2</a> '
+  + '<a href="/omikuji3">おみくじ3</a> '
+  + '<a href="/english">英語</a> '
+  + '<a href="/france">フランス語</a> '
+  + '<a href="/germany">ドイツ語</a> '
+  + '<a href="/chohan">丁半博打</a> '
+  + '<a href="/chinchiro">チンチロ</a>'
+  + '</p>';
+
+app.get('/omikuji1', (req, res) => {
+  const num = Math.floor(Math.random() * 6 + 1);
+  let luck = '';
+  if (num === 1) luck = '大吉';
+  else if (num === 2) luck = '中吉';
+  else if (num === 3) luck = '小吉';
+  else if (num === 4) luck = '吉';
+  else if (num === 5) luck = '末吉';
+  else if (num === 6) luck = '凶';
+
+  res.send(menu + '<p>今日の運勢は' + luck + 'です</p>');
+});
+
+app.get('/omikuji2', (req, res) => {
+  const num = Math.floor(Math.random() * 6 + 1);
+  let luck = '';
+  if (num === 1) luck = '大吉';
+  else if (num === 2) luck = '中吉';
+  else if (num === 3) luck = '小吉';
+  else if (num === 4) luck = '吉';
+  else if (num === 5) luck = '末吉';
+  else if (num === 6) luck = '凶';
+
+  res.render('omikuji2', { result: luck });
+});
+
+app.get('/english', (req, res) => {
+  res.render('greeting', { message: 'Good Morning' });
+});
+
+app.get('/france', (req, res) => {
+  res.render('greeting', { message: 'Bonjour' });
+});
+
+app.get('/germany', (req, res) => {
+  res.render('greeting', { message: 'Guten Morgen' });
+});
+
+app.get('/omikuji3', (req, res) => {
+  const num = Math.floor(Math.random() * 6 + 1);
+  let luck = '';
+  let comment = '';
+
+  if (num === 1) {
+    luck = '大吉';
+    comment = '絶好調です！';
+  } else if (num === 2) {
+    luck = '中吉';
+    comment = '落ち着いて取り組めば、よい結果につながります。';
+  } else if (num === 3) {
+    luck = '小吉';
+    comment = '小さな一歩を大切にしましょう。';
+  } else if (num === 4) {
+    luck = '吉';
+    comment = 'いつも通りの努力を続けましょう。';
+  } else if (num === 5) {
+    luck = '末吉';
+    comment = '焦らずに待つと、チャンスが見えてきます。';
+  } else if (num === 6) {
+    luck = '凶';
+    comment = '今日は慎重に。確認を忘れずに行いましょう。';
+  }
+
+  res.render('omikuji3', { result: luck, comment: comment });
+});
+
+app.get('/chohan', (req, res) => {
+  const num1 = Math.floor(Math.random() * 6 + 1);
+  const num2 = Math.floor(Math.random() * 6 + 1);
+  const sum = num1 + num2;
+  let result = '';
+  if (sum % 2 === 0) result = '丁';
+  else result = '半';
+
+  res.render('chohan', { num1: num1, num2: num2, sum: sum, result: result });
+});
+
+app.get('/chinchiro', (req, res) => {
+  const num1 = Math.floor(Math.random() * 6 + 1);
+  const num2 = Math.floor(Math.random() * 6 + 1);
+  const num3 = Math.floor(Math.random() * 6 + 1);
+  const sum = num1 + num2 + num3;
+  const different = num1 !== num2 && num2 !== num3 && num1 !== num3;
+  let result = '役なし';
+
+  if (num1 === 1 && num2 === 1 && num3 === 1) result = 'ピンゾロ';
+  else if (num1 === num2 && num2 === num3) result = 'ゾロ目';
+  else if (different && sum === 6) result = 'ヒフミ';
+  else if (different && sum === 15) result = 'シゴロ';
+  else if (num1 === num2) result = num3 + 'の目';
+  else if (num1 === num3) result = num2 + 'の目';
+  else if (num2 === num3) result = num1 + 'の目';
+
+  res.render('chinchiro', { num1: num1, num2: num2, num3: num3, result: result });
+});
+
+require('./darts')(app);
+require('./ramen')(app);
 
 app.get('/', (req, res) => {
   res.redirect('/public/index.html');
